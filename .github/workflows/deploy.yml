@@ -1,2 +1,2 @@
 CV_REPO: ievapudz/CV        # owner/name of the CV repository
-CV_FILE: cv.tex             # the .tex file inside it
+CV_FILE: main_full.tex            # the .tex file inside it
