@@ -1,2 +1,62 @@
-CV_REPO: ievapudz/CV        # owner/name of the CV repository
-CV_FILE: main_full.tex            # the .tex file inside it
+# Builds the website and fills its CV section from the LaTeX CV repository.
+# Runs when this repository changes, once a day, when you press
+# "Run workflow" on the Actions tab, and when the CV repository asks it to.
+
+name: Build and deploy site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 2 * * *"      # every day at 02:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  CV_REPO: ievapudz/CV        
+  CV_FILE: main_full.tex    
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the website
+        uses: actions/checkout@v6
+        with:
+          path: website
+
+      - name: Check out the CV repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.CV_REPO }}
+          path: cv
+          # Only needed if the CV repository is private (see README)
+          token: ${{ secrets.CV_REPO_TOKEN || github.token }}
+
+      - name: Build the site
+        run: |
+          mkdir _site
+          cp -r website/. _site/
+          rm -rf _site/.git _site/.github _site/scripts
+          python3 website/scripts/cv2html.py "cv/$CV_FILE" _site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
